@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Altamash — Body Recomp Protocol</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080A0C;
+      --bg2: #0E1215;
+      --bg3: #141A1F;
+      --border: rgba(255,255,255,0.06);
+      --border-glow: rgba(91,188,255,0.25);
+      --blue: #5BBCFF;
+      --blue-dim: #2A6A99;
+      --blue-dark: #0A1A2A;
+      --amber: #FFBE45;
+      --green: #7FD98A;
+      --red: #FF7B64;
+      --purple: #B09CFF;
+      --text: #E8EDE6;
+      --text2: #8A9490;
+      --text3: #4A5450;
+      --font-head: 'Bebas Neue', sans-serif;
+      --font-body: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --r: 14px;
+      --r-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #bg-canvas {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+    }
+
+    .wrap {
+      position: relative; z-index: 2;
+      max-width: 760px; margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 10px;
+      color: var(--blue); letter-spacing: 0.1em; text-transform: uppercase;
+      border: 1px solid var(--border-glow);
+      background: rgba(91,188,255,0.06);
+      padding: 5px 12px; border-radius: 20px;
+      margin-bottom: 24px;
+      animation: fadeSlideDown 0.6s ease both;
+    }
+    .badge .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--blue);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    /* ── HERO ── */
+    .hero { margin-bottom: 40px; animation: fadeSlideDown 0.7s 0.1s ease both; }
+    .hero-top { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+    .avatar {
+      width: 60px; height: 60px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), #3A7EC4);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-head); font-size: 20px; color: #080A0C;
+      flex-shrink: 0; position: relative;
+    }
+    .avatar::after {
+      content: '';
+      position: absolute; inset: -3px;
+      border-radius: 50%;
+      border: 1.5px solid var(--blue);
+      opacity: 0.4;
+      animation: orbit 3s linear infinite;
+    }
+    @keyframes orbit {
+      to { transform: rotate(360deg); border-radius: 50% 40% 50% 60%; }
+    }
+
+    .hero-name {
+      font-family: var(--font-head); font-size: clamp(32px, 7vw, 52px);
+      line-height: 0.9; color: var(--text); letter-spacing: 0.02em;
+    }
+    .hero-name span { color: var(--blue); }
+    .hero-sub {
+      font-family: var(--font-mono); font-size: 11px;
+      color: var(--text2); margin-top: 6px; letter-spacing: 0.05em;
+    }
+
+    .stat-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stat-pill {
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 5px 12px; border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg3); color: var(--text2);
+      transition: border-color 0.3s, color 0.3s;
+    }
+    .stat-pill:hover { border-color: var(--blue); color: var(--blue); }
+    .stat-pill.highlight {
+      background: rgba(91,188,255,0.08);
+      border-color: var(--border-glow);
+      color: var(--blue);
+    }
+
+    .divider {
+      height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 32px 0;
+    }
+
+    /* ── SECTION LABEL ── */
+    .section-label {
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text3);
+      margin-bottom: 12px;
+    }
+    .section-label::before {
+      content: ''; display: block;
+      width: 20px; height: 1px; background: var(--text3);
+    }
+    .meal-num {
+      font-family: var(--font-head); font-size: 11px;
+      color: var(--blue); margin-left: auto; letter-spacing: 0.1em;
+    }
+
+    /* ── MEAL CARD ── */
+    .meal-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 20px 22px;
+      margin-bottom: 12px;
+      position: relative; overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+      cursor: default;
+      opacity: 0; transform: translateY(24px);
+    }
+    .meal-card.visible { animation: cardIn 0.55s ease forwards; }
+    @keyframes cardIn { to { opacity: 1; transform: translateY(0); } }
+    .meal-card:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 40px rgba(91,188,255,0.07);
+    }
+    .meal-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: linear-gradient(180deg, var(--blue), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .meal-card:hover::before { opacity: 1; }
+    .meal-card::after {
+      content: '';
+      position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent);
+      transition: left 0.6s ease;
+    }
+    .meal-card:hover::after { left: 150%; }
+
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-family: var(--font-head); font-size: clamp(20px, 4vw, 26px);
+      color: var(--text); letter-spacing: 0.03em;
+    }
+    .card-meta { text-align: right; }
+    .card-time { font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 0.05em; }
+    .card-kcal { font-family: var(--font-mono); font-size: 13px; color: var(--blue); font-weight: 500; margin-top: 2px; }
+
+    .food-list { border-top: 1px solid var(--border); padding-top: 12px; }
+    .food-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+      font-size: 13px; transition: background 0.2s;
+    }
+    .food-row:last-child { border-bottom: none; }
+    .food-row:hover { background: rgba(91,188,255,0.03); }
+    .food-name { color: var(--text); }
+    .food-qty { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+
+    .macros { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+    .macro-pill {
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 3px 10px; border-radius: 20px;
+      border: 1px solid; letter-spacing: 0.04em;
+      transition: transform 0.2s;
+    }
+    .macro-pill:hover { transform: scale(1.05); }
+    .macro-pill.kcal   { color: var(--blue);   border-color: rgba(91,188,255,0.3);  background: rgba(91,188,255,0.07); }
+    .macro-pill.protein{ color: var(--purple);  border-color: rgba(176,156,255,0.25);background: rgba(176,156,255,0.06); }
+    .macro-pill.carbs  { color: var(--amber);   border-color: rgba(255,190,69,0.25); background: rgba(255,190,69,0.06); }
+    .macro-pill.fat    { color: var(--red);     border-color: rgba(255,123,100,0.25);background: rgba(255,123,100,0.06); }
+    .macro-pill.fibre  { color: var(--green);   border-color: rgba(127,217,138,0.25);background: rgba(127,217,138,0.06); }
+
+    /* ── TOTALS ── */
+    .totals-section { margin-top: 40px; animation: fadeSlideDown 1s 0.3s ease both; }
+    .totals-label { font-family: var(--font-head); font-size: 28px; color: var(--text); letter-spacing: 0.04em; margin-bottom: 16px; }
+    .totals-label span { color: var(--blue); }
+
+    .totals-grid {
+      display: grid;
+      grid-template-columns: 2fr repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 580px) {
+      .totals-grid { grid-template-columns: 1fr 1fr; }
+      .total-card.main { grid-column: span 2; }
+    }
+
+    .total-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 18px 16px; text-align: center;
+      position: relative; overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .total-card:hover { border-color: var(--border-glow); transform: translateY(-3px); }
+    .total-card.main {
+      background: linear-gradient(135deg, rgba(91,188,255,0.06), rgba(91,188,255,0.02));
+      border-color: rgba(91,188,255,0.2);
+      text-align: left; padding: 22px 24px;
+    }
+    .total-card.main .total-val { font-size: clamp(36px, 8vw, 54px); color: var(--blue); }
+
+    .total-val {
+      font-family: var(--font-head); font-size: clamp(22px, 4vw, 30px);
+      color: var(--text); letter-spacing: 0.02em; display: block;
+    }
+    .total-unit { font-family: var(--font-mono); font-size: 9px; color: var(--text3); margin-left: 3px; }
+    .total-lbl { font-family: var(--font-mono); font-size: 10px; color: var(--text3); margin-top: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .total-lbl-main { font-size: 12px; color: var(--text2); margin-top: 4px; letter-spacing: 0.05em; }
+    .total-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text3); margin-top: 10px; }
+
+    .progress-row { margin-top: 18px; }
+    .prog-item { margin-bottom: 10px; }
+    .prog-label-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .prog-label { font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 0.06em; }
+    .prog-val { font-family: var(--font-mono); font-size: 10px; }
+    .prog-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: visible; position: relative; }
+    .prog-fill {
+      height: 100%; border-radius: 2px;
+      width: 0; transition: width 1.4s cubic-bezier(0.4,0,0.2,1);
+      position: relative;
+    }
+    .prog-fill::after {
+      content: '';
+      position: absolute; right: -1px; top: -3px;
+      width: 9px; height: 9px; border-radius: 50%;
+      background: inherit; box-shadow: 0 0 8px currentColor;
+    }
+
+    .targets-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 18px 22px; margin-top: 12px;
+    }
+    .targets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 440px) { .targets-grid { grid-template-columns: 1fr; } }
+    .target-item {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 11px;
+    }
+    .target-icon { font-size: 14px; }
+    .target-text { color: var(--text2); }
+    .ok { color: var(--green); }
+    .warn { color: var(--amber); }
+    .target-val { color: var(--text); font-weight: 500; }
+
+    .footer {
+      text-align: center; margin-top: 48px;
+      font-family: var(--font-mono); font-size: 10px;
+      color: var(--text3); letter-spacing: 0.08em;
+    }
+
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 500px) {
+      .wrap { padding: 28px 16px 60px; }
+      .card-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+      .card-meta { text-align: left; }
+      .hero-top { gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="wrap">
+
+  <div class="badge"><span class="dot"></span> Body Recomp Protocol · Active</div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <div class="avatar">AM</div>
+      <div>
+        <div class="hero-name">Altamash <span>Mahmood</span></div>
+        <div class="hero-sub">NUTRITION_PLAN · FINAL · GEN_002</div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-pill">20 y/o</div>
+      <div class="stat-pill">69 kg</div>
+      <div class="stat-pill">5'7"</div>
+      <div class="stat-pill highlight">🔥 Body Recomp</div>
+      <div class="stat-pill highlight">−Deficit</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- MEAL 1 -->
+  <div class="section-label">Meal Protocol <span class="meal-num">01 / 04</span></div>
+  <div class="meal-card">
+    <div class="card-header">
+      <div class="card-title">Breakfast</div>
+      <div class="card-meta">
+        <div class="card-time">08:00 – 09:00 AM</div>
+        <div class="card-kcal">448 kcal</div>
+      </div>
+    </div>
+    <div class="food-list">
+      <div class="food-row"><span class="food-name">Boiled eggs</span><span class="food-qty">3 eggs · 210 kcal</span></div>
+      <div class="food-row"><span class="food-name">Banana</span><span class="food-qty">2 pcs · 180 kcal</span></div>
+      <div class="food-row"><span class="food-name">Peanuts</span><span class="food-qty">25g · 143 kcal</span></div>
+    </div>
+    <div class="macros">
+      <span class="macro-pill kcal">448 kcal</span>
+      <span class="macro-pill protein">P 23g</span>
+      <span class="macro-pill carbs">C 38g</span>
+      <span class="macro-pill fat">F 23g</span>
+      <span class="macro-pill fibre">Fi 4g</span>
+    </div>
+  </div>
+
+  <!-- MEAL 2 -->
+  <div class="section-label" style="margin-top:20px">Meal Protocol <span class="meal-num">02 / 04</span></div>
+  <div class="meal-card">
+    <div class="card-header">
+      <div class="card-title">Lunch</div>
+      <div class="card-meta">
+        <div class="card-time">01:00 – 02:00 PM</div>
+        <div class="card-kcal">620 kcal</div>
+      </div>
+    </div>
+    <div class="food-list">
+      <div class="food-row"><span class="food-name">Cooked rice</span><span class="food-qty">200g · 260 kcal</span></div>
+      <div class="food-row"><span class="food-name">Mixed vegetables</span><span class="food-qty">200g · 70 kcal</span></div>
+      <div class="food-row"><span class="food-name">Dal (moong/masoor)</span><span class="food-qty">150g · 170 kcal</span></div>
+      <div class="food-row"><span class="food-name">Curd (dahi)</span><span class="food-qty">200g · 120 kcal</span></div>
+    </div>
+    <div class="macros">
+      <span class="macro-pill kcal">620 kcal</span>
+      <span class="macro-pill protein">P 28g</span>
+      <span class="macro-pill carbs">C 110g</span>
+      <span class="macro-pill fat">F 5g</span>
+      <span class="macro-pill fibre">Fi 15g</span>
+    </div>
+  </div>
+
+  <!-- MEAL 3 -->
+  <div class="section-label" style="margin-top:20px">Meal Protocol <span class="meal-num">03 / 04</span></div>
+  <div class="meal-card">
+    <div class="card-header">
+      <div class="card-title">Evening Shake</div>
+      <div class="card-meta">
+        <div class="card-time">05:00 – 06:00 PM · Pre/Post Gym</div>
+        <div class="card-kcal">665 kcal</div>
+      </div>
+    </div>
+    <div class="food-list">
+      <div class="food-row"><span class="food-name">Banana</span><span class="food-qty">2 pcs · 180 kcal</span></div>
+      <div class="food-row"><span class="food-name">Toned milk</span><span class="food-qty">500ml · 185 kcal</span></div>
+      <div class="food-row"><span class="food-name">Peanut butter</span><span class="food-qty">1 tbsp · 95 kcal</span></div>
+      <div class="food-row"><span class="food-name">Oats</span><span class="food-qty">25g · 95 kcal</span></div>
+      <div class="food-row"><span class="food-name">Peanuts</span><span class="food-qty">25g · 143 kcal</span></div>
+      <div class="food-row"><span class="food-name">Flaxseeds (ground)</span><span class="food-qty">1 tsp · 55 kcal</span></div>
+    </div>
+    <div class="macros">
+      <span class="macro-pill kcal">665 kcal</span>
+      <span class="macro-pill protein">P 29g</span>
+      <span class="macro-pill carbs">C 84g</span>
+      <span class="macro-pill fat">F 29g</span>
+      <span class="macro-pill fibre">Fi 9g</span>
+    </div>
+  </div>
+
+  <!-- MEAL 4 -->
+  <div class="section-label" style="margin-top:20px">Meal Protocol <span class="meal-num">04 / 04</span></div>
+  <div class="meal-card">
+    <div class="card-header">
+      <div class="card-title">Dinner</div>
+      <div class="card-meta">
+        <div class="card-time">09:00 – 10:00 PM</div>
+        <div class="card-kcal">590 kcal</div>
+      </div>
+    </div>
+    <div class="food-list">
+      <div class="food-row"><span class="food-name">Cooked rice</span><span class="food-qty">200g · 260 kcal</span></div>
+      <div class="food-row"><span class="food-name">Boiled chicken breast</span><span class="food-qty">200g · 330 kcal</span></div>
+    </div>
+    <div class="macros">
+      <span class="macro-pill kcal">590 kcal</span>
+      <span class="macro-pill protein">P 62g</span>
+      <span class="macro-pill carbs">C 52g</span>
+      <span class="macro-pill fat">F 7g</span>
+      <span class="macro-pill fibre">Fi 1g</span>
+    </div>
+  </div>
+
+  <!-- TOTALS -->
+  <div class="totals-section">
+    <div class="totals-label">Daily <span>Totals</span></div>
+
+    <div class="totals-grid">
+      <div class="total-card main">
+        <div class="total-val">2,323<span class="total-unit">kcal</span></div>
+        <div class="total-lbl-main">Total Energy · Target 2,310</div>
+        <div class="total-sub">+13 kcal above target — spot on</div>
+        <div class="progress-row" id="progress-rows">
+          <div class="prog-item">
+            <div class="prog-label-row">
+              <span class="prog-label" style="color:var(--purple)">PROTEIN</span>
+              <span class="prog-val" style="color:var(--purple)">142g / 110g</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" data-width="100" style="background:var(--purple); width:0%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label-row">
+              <span class="prog-label" style="color:var(--amber)">CARBS</span>
+              <span class="prog-val" style="color:var(--amber)">284g / 255g</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" data-width="100" style="background:var(--amber); width:0%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label-row">
+              <span class="prog-label" style="color:var(--red)">FAT</span>
+              <span class="prog-val" style="color:var(--red)">64g / 64g</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" data-width="100" style="background:var(--red); width:0%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label-row">
+              <span class="prog-label" style="color:var(--green)">FIBRE</span>
+              <span class="prog-val" style="color:var(--green)">29g / 30g</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" data-width="96.7" style="background:var(--green); width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="total-card">
+        <span class="total-val" style="color:var(--purple)">142<span class="total-unit">g</span></span>
+        <div class="total-lbl">Protein</div>
+      </div>
+      <div class="total-card">
+        <span class="total-val" style="color:var(--amber)">284<span class="total-unit">g</span></span>
+        <div class="total-lbl">Carbs</div>
+      </div>
+      <div class="total-card">
+        <span class="total-val" style="color:var(--red)">64<span class="total-unit">g</span></span>
+        <div class="total-lbl">Fat</div>
+      </div>
+      <div class="total-card">
+        <span class="total-val" style="color:var(--green)">29<span class="total-unit">g</span></span>
+        <div class="total-lbl">Fibre</div>
+      </div>
+    </div>
+
+    <div class="targets-card">
+      <div class="targets-grid">
+        <div class="target-item"><span class="target-icon">✅</span><span class="target-text">Calories — <span class="ok target-val">2,323 kcal</span> (target 2,310)</span></div>
+        <div class="target-item"><span class="target-icon">✅</span><span class="target-text">Protein — <span class="ok target-val">142g</span> (target 110g+)</span></div>
+        <div class="target-item"><span class="target-icon">✅</span><span class="target-text">Fat — <span class="ok target-val">64g</span> (target ~64g)</span></div>
+        <div class="target-item"><span class="target-icon">⚠️</span><span class="target-text">Carbs — <span class="warn target-val">284g</span> (slightly high, not an issue)</span></div>
+        <div class="target-item"><span class="target-icon">⚠️</span><span class="target-text">Fibre — <span class="warn target-val">29g</span> — eat 1 apple to complete</span></div>
+        <div class="target-item"><span class="target-icon">🏋️</span><span class="target-text">Gym window — <span class="target-val">5–6 PM</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">RASKBIND X — PERFORMANCE SYSTEMS · 2026</div>
+</div>
+
+<script>
+  // ── BACKGROUND CANVAS ──
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * W; this.y = Math.random() * H;
+      this.r = Math.random() * 1.5 + 0.3;
+      this.vx = (Math.random() - 0.5) * 0.3; this.vy = (Math.random() - 0.5) * 0.3;
+      this.alpha = Math.random() * 0.35 + 0.05;
+      this.color = Math.random() > 0.7 ? '#5BBCFF' : '#1A3A5A';
+    }
+    update() { this.x += this.vx; this.y += this.vy; if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset(); }
+    draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2); ctx.fillStyle = this.color; ctx.globalAlpha = this.alpha; ctx.fill(); }
+  }
+
+  for (let i = 0; i < 120; i++) particles.push(new Particle());
+
+  function drawBlobs() {
+    const t = Date.now() / 6000;
+    const blobs = [
+      { x: W * 0.2, y: H * 0.15, r: 260, color: 'rgba(91,188,255,0.04)' },
+      { x: W * 0.8, y: H * 0.5,  r: 200, color: 'rgba(176,156,255,0.025)' },
+      { x: W * 0.5, y: H * 0.85, r: 180, color: 'rgba(91,188,255,0.02)' },
+    ];
+    blobs.forEach((b, i) => {
+      const ox = Math.sin(t + i) * 40, oy = Math.cos(t * 0.7 + i) * 30;
+      const g = ctx.createRadialGradient(b.x+ox, b.y+oy, 0, b.x+ox, b.y+oy, b.r);
+      g.addColorStop(0, b.color); g.addColorStop(1, 'transparent');
+      ctx.globalAlpha = 1; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(b.x+ox, b.y+oy, b.r, 0, Math.PI*2); ctx.fill();
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1;
+    drawBlobs(); particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // ── CARD SCROLL ANIMATION ──
+  const cards = document.querySelectorAll('.meal-card');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, idx) => {
+      if (e.isIntersecting) { setTimeout(() => e.target.classList.add('visible'), idx * 80); observer.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  cards.forEach(c => observer.observe(c));
+  setTimeout(() => {
+    cards.forEach(c => {
+      const rect = c.getBoundingClientRect();
+      if (rect.top < window.innerHeight) { c.classList.add('visible'); observer.unobserve(c); }
+    });
+  }, 100);
+
+  // ── PROGRESS BAR ANIMATION ──
+  const fills = document.querySelectorAll('.prog-fill');
+  const progObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { fills.forEach(f => { setTimeout(() => { f.style.width = f.dataset.width + '%'; }, 300); }); progObs.disconnect(); }
+    });
+  }, { threshold: 0.5 });
+  const progSection = document.getElementById('progress-rows');
+  if (progSection) progObs.observe(progSection);
+
+  // ── COUNTER ANIMATION ──
+  function animateCount(el, target, duration = 1200) {
+    const start = performance.now();
+    function step(now) {
+      const p = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * ease).toLocaleString();
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  const totalVals = [{ raw: 2323 }, { raw: 142 }, { raw: 284 }, { raw: 64 }, { raw: 29 }];
+  const countEls = document.querySelectorAll('.total-val');
+  const countObs = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      countEls.forEach((el, i) => {
+        if (totalVals[i]) {
+          const unit = el.querySelector('.total-unit');
+          const unitHTML = unit ? unit.outerHTML : '';
+          el.textContent = '';
+          const textNode = document.createTextNode('0');
+          el.appendChild(textNode);
+          if (unit) el.insertAdjacentHTML('beforeend', unitHTML);
+          animateCount(textNode, totalVals[i].raw, 1400);
+        }
+      });
+      countObs.disconnect();
+    }
+  }, { threshold: 0.3 });
+  const totalsSection = document.querySelector('.totals-section');
+  if (totalsSection) countObs.observe(totalsSection);
+</script>
+</body>
+</html>
